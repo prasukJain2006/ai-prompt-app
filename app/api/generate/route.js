@@ -17,21 +17,29 @@ async function callGemini(systemText) {
   }
   const models = process.env.GEMINI_MODEL
     ? [process.env.GEMINI_MODEL]
-    : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+    : ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
   let res = null;
-  for (const model of models) {
-    res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: systemText }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 1.0 },
-        }),
-      });
-    if (res.ok || res.status !== 404) break;
-    console.error("Gemini model not found, trying next:", model);
+  outer: for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: systemText }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 1.0 },
+          }),
+        });
+      if (res.ok) break outer;
+      if (res.status === 404) { console.error("Gemini model not found, trying next:", model); break; }
+      if (res.status === 503 || res.status === 429) {
+        console.error("Gemini busy", res.status, model, "attempt", attempt);
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+        continue;
+      }
+      break outer;
+    }
   }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
