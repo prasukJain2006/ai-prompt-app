@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.prasukjain.aipromptapp",
+      "sha256_cert_fingerprints": [
+        "22:78:FB:98:3F:96:42:83:ED:1B:EE:9F:98:DC:F2:21:95:E2:B4:5F:52:4E:7A:26:A0:25:17:1F:DF:EB:C7:CA"
+      ]
+    }
+  }
+]
