@@ -147,7 +147,7 @@ export default function Home() {
     <div className="wrap">
       <header className="site">
         <div className="wordmark">
-          <span className="mark" aria-hidden="true"></span>
+          <span className="mark" aria-hidden="true">&gt;_</span>
           <a href="/">AI Prompt App</a>
           <span className="tag">Est. 2026 · Delhi</span>
         </div>

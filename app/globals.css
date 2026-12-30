@@ -47,8 +47,11 @@ header.site {
 }
 .wordmark { display: flex; align-items: center; gap: 10px; }
 .wordmark .mark {
-  width: 18px; height: 18px; background: var(--accent);
+  width: 30px; height: 30px; background: var(--accent);
   border: 2px solid var(--ink); flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800;
+  color: var(--ink); line-height: 1;
 }
 .wordmark a {
   font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
