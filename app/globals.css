@@ -384,3 +384,19 @@ footer.site .big-word { font-family: var(--sans); font-size: 22px; font-weight: 
 footer.site .big-word i { font-family: var(--serif); font-style: italic; font-weight: 500; text-transform: none; color: var(--accent); }
 footer.site a { text-decoration: none; }
 footer.site .foot-links { display: flex; gap: 22px; }
+
+/* ---------- install help ---------- */
+.install-help {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(17,17,17,.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.install-card {
+  background: #f4f1ea; color: #111; border: 2px solid #111;
+  box-shadow: 7px 7px 0 #ff4d00; max-width: 460px; width: 100%;
+  padding: 20px; font-size: 15px; line-height: 1.55;
+}
+.install-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.install-head b { font-size: 19px; text-transform: uppercase; letter-spacing: -0.01em; }
+.install-card p { margin: 8px 0; }
+.install-note { font-size: 13px; opacity: .8; border-top: 1px solid #111; padding-top: 10px; }
