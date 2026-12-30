@@ -15,18 +15,29 @@ async function callGemini(systemText) {
     e.code = "SETUP";
     throw e;
   }
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: systemText }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 1.0 },
-      }),
-    });
-  if (!res.ok) throw new Error("Gemini API error: " + res.status);
+  const models = process.env.GEMINI_MODEL
+    ? [process.env.GEMINI_MODEL]
+    : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+  let res = null;
+  for (const model of models) {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: systemText }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 1.0 },
+        }),
+      });
+    if (res.ok || res.status !== 404) break;
+    console.error("Gemini model not found, trying next:", model);
+  }
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    console.error("Gemini API error:", res.status, body.slice(0, 500));
+    throw new Error("Gemini API error: " + res.status);
+  }
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
   return JSON.parse(text);
