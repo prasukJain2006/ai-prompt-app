@@ -57,6 +57,13 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [installEvt, setInstallEvt] = useState(null);
+
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUser(d.user)).catch(() => {}).finally(() => setLoading(false));
@@ -153,11 +160,13 @@ export default function Home() {
         </div>
         {user ? (
           <nav className="links">
+            {installEvt && <button className="quiet" onClick={async () => { installEvt.prompt(); await installEvt.userChoice; setInstallEvt(null); }}>App install karo</button>}
             <span className="who">{user.email}</span>
             <button className="quiet" onClick={logout}>Logout</button>
           </nav>
         ) : (
           <nav className="links">
+            {installEvt && <button className="quiet" onClick={async () => { installEvt.prompt(); await installEvt.userChoice; setInstallEvt(null); }}>App install karo</button>}
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
           </nav>
