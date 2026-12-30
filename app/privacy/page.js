@@ -14,7 +14,7 @@ export default function Privacy() {
         <h3>Prompt generation</h3>
         <p>Prompt banane ke liye tumhara idea Google Gemini API ko bheja jata hai. Password kabhi plain text me save nahi hota — sirf secure hash save hota hai.</p>
         <h3>Tumhare rights</h3>
-        <p>Tum apne prompts kabhi bhi delete kar sakte ho. Account aur saara data delete karwana ho to app owner se email par sampark karo, hum data hata denge.</p>
+        <p>Tum apne prompts kabhi bhi delete kar sakte ho. Poora account aur saara data app ke andar "Account delete" button se kabhi bhi hamesha ke liye delete kar sakte ho — account, prompts, sessions sab hat jata hai.</p>
         <h3>Cookies</h3>
         <p>Sirf login session ke liye ek secure cookie use hoti hai. Tracking cookies nahi hain.</p>
       </main>

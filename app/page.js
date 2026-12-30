@@ -60,6 +60,10 @@ export default function Home() {
   const [installEvt, setInstallEvt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteCode, setDeleteCode] = useState("");
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -135,7 +139,7 @@ export default function Home() {
         setSetup(d);
       } else {
         const d = await api("/api/auth/login", { email, password });
-        if (d.needTotp) setTotpToken(d.setupToken);
+        if (d.qr) setSetup(d); else if (d.needTotp) setTotpToken(d.setupToken);
         else setUser(d.user);
       }
     } catch (err) { setError(err.message); }
@@ -162,6 +166,16 @@ export default function Home() {
     setBusy(false);
   }
 
+  async function deleteAccount(e) {
+    e.preventDefault(); setError(""); setBusy(true);
+    try {
+      await api("/api/auth/account", { confirm: deleteConfirm, password: deletePassword, code: deleteCode }, "DELETE");
+      setUser(null); setResult(null); setHistory([]); setShowDelete(false);
+      setNotice("Account aur saara data delete ho gaya.");
+    } catch (err) { setError(err.message); }
+    setBusy(false);
+  }
+
   async function logout() {
     await api("/api/auth/logout", {}).catch(() => {});
     setUser(null); setResult(null); setHistory([]);
@@ -182,6 +196,7 @@ export default function Home() {
           <nav className="links">
             {!isInstalled && <button className="quiet" onClick={installApp}>App install karo</button>}
             <span className="who">{user.email}</span>
+            <button className="quiet" onClick={() => setShowDelete(true)}>Account delete</button>
             <button className="quiet" onClick={logout}>Logout</button>
           </nav>
         ) : (
@@ -204,6 +219,29 @@ export default function Home() {
             <p><b>iPhone (Safari):</b> neeche <b>Share</b> button dabao → <b>Add to Home Screen</b> chuno → Add.</p>
             <p><b>Computer (Chrome/Edge):</b> address bar ke right side install wala icon dabao, ya ⋮ menu → <b>Install AI Prompt App</b>.</p>
             <p className="install-note">Note: WhatsApp/Instagram ke andar khuli site se install nahi hota — link ko Chrome ya Safari me kholo. Install ke baad home screen par logo wala icon ban jayega aur app full screen khulegi.</p>
+          </div>
+        </div>
+      )}
+
+      {showDelete && user && (
+        <div className="install-help" role="dialog" aria-label="Account delete karo">
+          <div className="install-card">
+            <div className="install-head">
+              <b>Account delete karo</b>
+              <button className="quiet" onClick={() => setShowDelete(false)}>Band karo ✕</button>
+            </div>
+            <p>Ye tumhara account, saare saved prompts aur login hamesha ke liye hata dega. <b>Ye wapas nahi aayega.</b></p>
+            <form onSubmit={deleteAccount}>
+              <label htmlFor="del-confirm">Pakka karne ke liye DELETE likho</label>
+              <input id="del-confirm" value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} autoComplete="off" required />
+              <label htmlFor="del-password">Password (agar email se account banaya tha)</label>
+              <input id="del-password" type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} autoComplete="current-password" />
+              <label htmlFor="del-code">Authenticator code (agar two-step on hai)</label>
+              <input id="del-code" value={deleteCode} onChange={(e) => setDeleteCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" />
+              <button className="block" disabled={busy || deleteConfirm !== "DELETE"}>
+                {busy ? "Delete ho raha hai…" : "Hamesha ke liye delete karo"}
+              </button>
+            </form>
           </div>
         </div>
       )}
@@ -280,7 +318,7 @@ export default function Home() {
                     <label htmlFor="password">Password</label>
                     <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                       autoComplete={mode === "signup" ? "new-password" : "current-password"} required />
-                    {mode === "signup" && <p className="small muted" style={{ marginTop: 6 }}>Kam se kam 8 character. Sign up ke baad two-step verification bhi set hoga.</p>}
+                    {mode === "signup" && <p className="small muted" style={{ marginTop: 6 }}>Kam se kam 10 character. Sign up ke baad two-step verification bhi set hoga.</p>}
                     <button className="block" disabled={busy}>
                       {busy ? "Ruko…" : mode === "signup" ? "Sign up karo" : "Login karo"}
                     </button>
