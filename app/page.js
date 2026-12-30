@@ -59,6 +59,15 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const [installEvt, setInstallEvt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    setIsInstalled(standalone);
+    const onInstalled = () => { setIsInstalled(true); setInstallEvt(null); setShowInstallHelp(false); };
+    window.addEventListener("appinstalled", onInstalled);
+    return () => window.removeEventListener("appinstalled", onInstalled);
+  }, []);
 
   async function installApp() {
     if (installEvt) {
@@ -171,13 +180,13 @@ export default function Home() {
         </div>
         {user ? (
           <nav className="links">
-            <button className="quiet" onClick={installApp}>App install karo</button>
+            {!isInstalled && <button className="quiet" onClick={installApp}>App install karo</button>}
             <span className="who">{user.email}</span>
             <button className="quiet" onClick={logout}>Logout</button>
           </nav>
         ) : (
           <nav className="links">
-            <button className="quiet" onClick={installApp}>App install karo</button>
+            {!isInstalled && <button className="quiet" onClick={installApp}>App install karo</button>}
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
           </nav>
