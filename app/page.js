@@ -13,6 +13,10 @@ const LESSONS = [
 
 const TICKER_IDEAS = ["website", "logo", "resume", "reel script", "gym diet plan", "business plan", "exam notes", "product photo", "youtube video", "cover letter", "app idea", "instagram caption"];
 
+// Android app download. Play Store par app live hote hi is link ko
+// Play Store wale link se badal dena hai.
+const APP_DOWNLOAD_URL = "https://github.com/prasukJain2006/ai-prompt-app/releases/download/v1.1.0/app-release.apk";
+
 function fmtDate(d) {
   if (!d) return "";
   const dt = new Date(d);
@@ -194,14 +198,14 @@ export default function Home() {
         </div>
         {user ? (
           <nav className="links">
-            {!isInstalled && <button className="quiet" onClick={installApp}>App install karo</button>}
+            {!isInstalled && <a className="quiet" href={APP_DOWNLOAD_URL}>Android app download karo</a>}
             <span className="who">{user.email}</span>
             <button className="quiet" onClick={() => setShowDelete(true)}>Account delete</button>
             <button className="quiet" onClick={logout}>Logout</button>
           </nav>
         ) : (
           <nav className="links">
-            {!isInstalled && <button className="quiet" onClick={installApp}>App install karo</button>}
+            {!isInstalled && <a className="quiet" href={APP_DOWNLOAD_URL}>Android app download karo</a>}
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
           </nav>
@@ -215,7 +219,7 @@ export default function Home() {
               <b>App install karo</b>
               <button className="quiet" onClick={() => setShowInstallHelp(false)}>Band karo ✕</button>
             </div>
-            <p><b>Android (Chrome):</b> upar right corner me <b>⋮ menu</b> dabao → <b>Install app</b> ya <b>Add to Home screen</b> chuno → Install.</p>
+            <p><b>Android:</b> <a href={APP_DOWNLOAD_URL}>app download karo</a> (APK, 2 MB), file kholo, aur agar phone "unknown apps" ki permission mange to browser ke liye allow karke <b>Install</b> dabao. Play Store version jald aa raha hai.</p>
             <p><b>iPhone (Safari):</b> neeche <b>Share</b> button dabao → <b>Add to Home Screen</b> chuno → Add.</p>
             <p><b>Computer (Chrome/Edge):</b> address bar ke right side install wala icon dabao, ya ⋮ menu → <b>Install AI Prompt App</b>.</p>
             <p className="install-note">Note: WhatsApp/Instagram ke andar khuli site se install nahi hota — link ko Chrome ya Safari me kholo. Install ke baad home screen par logo wala icon ban jayega aur app full screen khulegi.</p>
