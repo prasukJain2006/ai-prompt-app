@@ -77,3 +77,5 @@ Local Google login ke liye `http://localhost:3000` bhi Authorized JavaScript ori
 - TOTP two-step + recovery codes (hash me save, ek baar use).
 - Google ID token server par verify hota hai (audience + verified email check).
 - `GEMINI_API_KEY` aur `DATABASE_URL` sirf server par rehte hain.
+
+Native Android app: UI is bundled in the Capacitor app (~/workspace/ai-prompt-native); this backend serves its API with bearer auth. Set GOOGLE_NATIVE_READY=true once the Android OAuth client exists to enable native Google login.
