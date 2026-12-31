@@ -1,14 +1,14 @@
 import { ensureSchema } from "../../../../lib/db.js";
 import { userFromToken, createToken, sessionCookie, sha256, json, err } from "../../../../lib/auth.js";
 import { verifyTotp } from "../../../../lib/totp.js";
-import { readJson, originOk, clientIp, rateLimit, tooMany } from "../../../../lib/security.js";
+import { readJson, originAllowed, isNativeClient, clientIp, rateLimit, tooMany } from "../../../../lib/security.js";
 
 export const dynamic = "force-dynamic";
 
 // Verifies TOTP (or recovery code) for both first-time setup and login.
 export async function POST(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     const { setupToken, code } = await readJson(req);
     if (typeof setupToken !== "string" || typeof code !== "string" || code.length > 40)
       return json({ error: "Code galat hai." }, 401);
@@ -43,6 +43,8 @@ export async function POST(req) {
     await sql`DELETE FROM sessions WHERE token_hash = ${sha256(setupToken)}`;
     await sql`DELETE FROM sessions WHERE user_id = ${user.id} AND expires_at <= NOW()`;
     const token = await createToken(user.id);
-    return json({ ok: true, user: { email: user.email, name: user.name } }, 200, { "Set-Cookie": sessionCookie(token) });
+    return json(
+      { ok: true, user: { email: user.email, name: user.name }, ...(isNativeClient(req) ? { sessionToken: token } : {}) },
+      200, { "Set-Cookie": sessionCookie(token) });
   } catch (e) { return err(e); }
 }

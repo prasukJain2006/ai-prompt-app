@@ -2,13 +2,13 @@ import { ensureSchema } from "../../../../lib/db.js";
 import QRCode from "qrcode";
 import { verifyPassword, DUMMY_HASH, createToken, sha256, json, err } from "../../../../lib/auth.js";
 import { newTotpSecret, otpauthUrl, newRecoveryCodes } from "../../../../lib/totp.js";
-import { readJson, originOk, clientIp, rateLimit, tooMany, cleanEmail } from "../../../../lib/security.js";
+import { readJson, originAllowed, clientIp, rateLimit, tooMany, cleanEmail } from "../../../../lib/security.js";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     const { email, password } = await readJson(req);
     const clean = cleanEmail(email);
     const ip = clientIp(req);

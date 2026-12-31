@@ -1,14 +1,15 @@
 import { ensureSchema } from "../../../../lib/db.js";
 import { createToken, sessionCookie, json, err } from "../../../../lib/auth.js";
-import { readJson, originOk, clientIp, rateLimit, tooMany, cleanEmail, cleanText } from "../../../../lib/security.js";
+import { readJson, originAllowed, isNativeClient, clientIp, rateLimit, tooMany, cleanEmail, cleanText } from "../../../../lib/security.js";
 
 export const dynamic = "force-dynamic";
 
-// DIRECT Google login: browser sends the Google ID token (credential),
+// DIRECT Google login: web (GIS) or native app (Credential Manager) sends
+// the Google ID token (credential) whose audience is the WEB client ID,
 // we verify it with Google server-side, then create our session.
 export async function POST(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     if (!(await rateLimit(`google:${clientIp(req)}`, 20, 900))) return tooMany();
     const { credential } = await readJson(req, 8192);
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -57,6 +58,8 @@ export async function POST(req) {
         VALUES (${user.id}, 'google', ${String(info.sub)}, ${email}) ON CONFLICT DO NOTHING`;
     }
     const token = await createToken(user.id);
-    return json({ ok: true, user: { email: user.email, name: user.name } }, 200, { "Set-Cookie": sessionCookie(token) });
+    return json(
+      { ok: true, user: { email: user.email, name: user.name }, ...(isNativeClient(req) ? { sessionToken: token } : {}) },
+      200, { "Set-Cookie": sessionCookie(token) });
   } catch (e) { return err(e); }
 }

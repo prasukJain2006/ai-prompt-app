@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { ensureSchema } from "../../../lib/db.js";
 import { currentUser, json, err } from "../../../lib/auth.js";
-import { readJson, originOk, clientIp, rateLimit, tooMany, cleanText } from "../../../lib/security.js";
+import { readJson, originAllowed, clientIp, rateLimit, tooMany, cleanText } from "../../../lib/security.js";
 
 const CATEGORIES = ["General", "Website / App", "Business", "Content / Social Media", "Study", "Coding", "Design / Image", "Video", "Marketing", "Resume / Job"];
 const LANGUAGES = ["Hinglish", "English", "Hindi"];
@@ -64,7 +64,7 @@ async function callGemini(systemText) {
 
 export async function POST(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     const user = await currentUser(req);
     if (!user) return json({ error: "Pehle login karo." }, 401);
     // Cost/abuse control: per-user and per-IP generation caps.

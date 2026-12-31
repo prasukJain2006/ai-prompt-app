@@ -1,6 +1,6 @@
 import { ensureSchema } from "../../../lib/db.js";
 import { currentUser, json, err } from "../../../lib/auth.js";
-import { readJson, originOk, rateLimit, tooMany } from "../../../lib/security.js";
+import { readJson, originAllowed, rateLimit, tooMany } from "../../../lib/security.js";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export async function GET(req) {
 
 export async function PATCH(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     const user = await currentUser(req);
     if (!user) return json({ error: "Pehle login karo." }, 401);
     if (!(await rateLimit(`prompts:${user.id}`, 120, 60))) return tooMany();
@@ -38,7 +38,7 @@ export async function PATCH(req) {
 
 export async function DELETE(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     const user = await currentUser(req);
     if (!user) return json({ error: "Pehle login karo." }, 401);
     if (!(await rateLimit(`prompts:${user.id}`, 120, 60))) return tooMany();

@@ -58,3 +58,57 @@ test("rate-limit window is fixed and aligned", () => {
   const b = windowStart(1700000000456, 900);
   assert.equal(a, b);
 });
+
+import { bearerTokenFromReq, anySessionTokenFromReq } from "../lib/auth.js";
+import { isNativeOrigin, isNativeClient, originAllowed, corsHeaders } from "../lib/security.js";
+
+const mkReq = (headers) => ({
+  headers: { get: (k) => headers[k.toLowerCase()] ?? null },
+});
+
+test("bearer token parsing: valid, malformed, cookie fallback", () => {
+  const tok = "a".repeat(64);
+  assert.equal(bearerTokenFromReq(mkReq({ authorization: `Bearer ${tok}` })), tok);
+  assert.equal(bearerTokenFromReq(mkReq({ authorization: `bearer ${tok}` })), tok);
+  assert.equal(bearerTokenFromReq(mkReq({ authorization: "Bearer short" })), null);
+  assert.equal(bearerTokenFromReq(mkReq({ authorization: `Basic ${tok}` })), null);
+  assert.equal(bearerTokenFromReq(mkReq({})), null);
+  assert.equal(anySessionTokenFromReq(mkReq({ cookie: `session=${tok}` })), tok);
+  assert.equal(
+    anySessionTokenFromReq(mkReq({ authorization: `Bearer ${tok}`, cookie: "session=other" })),
+    tok
+  );
+});
+
+test("native origins: only exact Capacitor origins get CORS + origin pass", () => {
+  const host = "ai-prompt-app-six.vercel.app";
+  for (const origin of ["https://localhost", "capacitor://localhost"]) {
+    const req = mkReq({ origin, host });
+    assert.equal(isNativeOrigin(req), true);
+    assert.equal(originAllowed(req), true);
+    assert.equal(corsHeaders(req)["Access-Control-Allow-Origin"], origin);
+    assert.equal(corsHeaders(req)["Access-Control-Allow-Credentials"], undefined);
+  }
+  for (const origin of ["https://evil.example", "https://localhost.evil.example", "http://localhost"]) {
+    const req = mkReq({ origin, host });
+    assert.equal(isNativeOrigin(req), false);
+    assert.equal(originAllowed(req), false);
+    assert.deepEqual(corsHeaders(req), {});
+  }
+  // Web same-origin still passes, cross-site web still blocked.
+  assert.equal(originAllowed(mkReq({ origin: `https://${host}`, host })), true);
+  assert.equal(originAllowed(mkReq({ origin: "https://evil.example", host })), false);
+});
+
+test("session token in body only for native clients, never same-origin web", () => {
+  const host = "ai-prompt-app-six.vercel.app";
+  assert.equal(isNativeClient(mkReq({ origin: "https://localhost", host })), true);
+  assert.equal(isNativeClient(mkReq({ "x-ai-prompt-client": "native" })), true);
+  // A web page (even same-origin) setting the header must not get the token.
+  assert.equal(
+    isNativeClient(mkReq({ origin: `https://${host}`, host, "x-ai-prompt-client": "native" })),
+    false
+  );
+  assert.equal(isNativeClient(mkReq({ origin: "https://evil.example", host, "x-ai-prompt-client": "native" })), false);
+  assert.equal(isNativeClient(mkReq({ host })), false);
+});

@@ -1,7 +1,7 @@
 import { ensureSchema } from "../../../../lib/db.js";
 import { currentUser, verifyPassword, clearCookie, json, err } from "../../../../lib/auth.js";
 import { verifyTotp } from "../../../../lib/totp.js";
-import { readJson, originOk, clientIp, rateLimit, tooMany } from "../../../../lib/security.js";
+import { readJson, originAllowed, clientIp, rateLimit, tooMany } from "../../../../lib/security.js";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // explicit deletes, all sessions, prompts, recovery codes and social links.
 export async function DELETE(req) {
   try {
-    if (!originOk(req)) return json({ error: "Galat request hai." }, 403);
+    if (!originAllowed(req)) return json({ error: "Galat request hai." }, 403);
     const user = await currentUser(req);
     if (!user) return json({ error: "Pehle login karo." }, 401);
     if (!(await rateLimit(`delete-acct:${user.id}`, 5, 3600))) return tooMany();
