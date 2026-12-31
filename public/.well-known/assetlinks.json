@@ -1,12 +1,1 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.prasukjain.aipromptapp",
-      "sha256_cert_fingerprints": [
-        "22:78:FB:98:3F:96:42:83:ED:1B:EE:9F:98:DC:F2:21:95:E2:B4:5F:52:4E:7A:26:A0:25:17:1F:DF:EB:C7:CA"
-      ]
-    }
-  }
-]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.prasukjain.aipromptapp","sha256_cert_fingerprints":["22:78:FB:98:3F:96:42:83:ED:1B:EE:9F:98:DC:F2:21:95:E2:B4:5F:52:4E:7A:26:A0:25:17:1F:DF:EB:C7:CA","5D:70:8A:F3:E2:83:0A:E9:23:BB:A7:55:5E:D5:8F:16:BC:1D:60:0A:F4:57:F7:96:CB:6B:BE:45:07:CC:08:44"]}}]
