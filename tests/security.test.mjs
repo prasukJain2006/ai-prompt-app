@@ -112,3 +112,73 @@ test("session token in body only for native clients, never same-origin web", () 
   assert.equal(isNativeClient(mkReq({ origin: "https://evil.example", host, "x-ai-prompt-client": "native" })), false);
   assert.equal(isNativeClient(mkReq({ host })), false);
 });
+
+import { isExtensionOrigin, isExtensionClient, normalizePairCode } from "../lib/security.js";
+
+const EXT_ORIGIN = "chrome-extension://" + "a".repeat(32);
+
+test("extension origins: only well-formed chrome-extension ids get CORS + origin pass", () => {
+  const host = "ai-prompt-app-six.vercel.app";
+  const req = mkReq({ origin: EXT_ORIGIN, host });
+  assert.equal(isExtensionOrigin(req), true);
+  assert.equal(originAllowed(req), true);
+  assert.equal(corsHeaders(req)["Access-Control-Allow-Origin"], EXT_ORIGIN);
+  assert.equal(corsHeaders(req)["Access-Control-Allow-Credentials"], undefined);
+  for (const origin of [
+    "chrome-extension://short",
+    "chrome-extension://" + "z".repeat(32), // Chrome ids are a-p only
+    "chrome-extension://" + "a".repeat(33),
+    "https://chrome-extension.evil.example",
+    "moz-extension://" + "a".repeat(32),
+  ]) {
+    const r = mkReq({ origin, host });
+    assert.equal(isExtensionOrigin(r), false, origin);
+    assert.equal(originAllowed(r), false, origin);
+    assert.deepEqual(corsHeaders(r), {}, origin);
+  }
+});
+
+test("session token in body for extension only with origin + client header", () => {
+  const host = "ai-prompt-app-six.vercel.app";
+  assert.equal(
+    isExtensionClient(mkReq({ origin: EXT_ORIGIN, host, "x-ai-prompt-client": "extension" })),
+    true
+  );
+  // Extension origin without the header: CORS/bearer ok, no token in body.
+  assert.equal(isExtensionClient(mkReq({ origin: EXT_ORIGIN, host })), false);
+  // Web page setting the header cannot forge the extension origin.
+  assert.equal(
+    isExtensionClient(mkReq({ origin: `https://${host}`, host, "x-ai-prompt-client": "extension" })),
+    false
+  );
+  assert.equal(isExtensionClient(mkReq({ host, "x-ai-prompt-client": "extension" })), false);
+  // Native gating unchanged by extension support.
+  assert.equal(isNativeClient(mkReq({ origin: EXT_ORIGIN, host, "x-ai-prompt-client": "extension" })), false);
+});
+
+test("cookie session never accepted from extension/native origins, bearer still works", () => {
+  const tok = "b".repeat(64);
+  for (const origin of [EXT_ORIGIN, "https://localhost", "capacitor://localhost"]) {
+    assert.equal(anySessionTokenFromReq(mkReq({ origin, cookie: `session=${tok}` })), null, origin);
+    assert.equal(
+      anySessionTokenFromReq(mkReq({ origin, authorization: `Bearer ${tok}`, cookie: "session=other" })),
+      tok,
+      origin
+    );
+  }
+  // Website cookie session unchanged.
+  assert.equal(
+    anySessionTokenFromReq(mkReq({ origin: "https://ai-prompt-app-six.vercel.app", cookie: `session=${tok}` })),
+    tok
+  );
+});
+
+test("pairing code normalization", () => {
+  assert.equal(normalizePairCode("abcd-2345"), "ABCD2345");
+  assert.equal(normalizePairCode(" ABCD2345 "), "ABCD2345");
+  assert.equal(normalizePairCode("ABCD234"), null);
+  assert.equal(normalizePairCode("ABCD23456"), null);
+  assert.equal(normalizePairCode("ABCO2345"), null); // O not in alphabet
+  assert.equal(normalizePairCode(""), null);
+  assert.equal(normalizePairCode(null), null);
+});

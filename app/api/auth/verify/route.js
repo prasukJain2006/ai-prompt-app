@@ -1,7 +1,7 @@
 import { ensureSchema } from "../../../../lib/db.js";
 import { userFromToken, createToken, sessionCookie, sha256, json, err } from "../../../../lib/auth.js";
 import { verifyTotp } from "../../../../lib/totp.js";
-import { readJson, originAllowed, isNativeClient, clientIp, rateLimit, tooMany } from "../../../../lib/security.js";
+import { readJson, originAllowed, isNativeClient, isExtensionClient, clientIp, rateLimit, tooMany } from "../../../../lib/security.js";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,9 @@ export async function POST(req) {
     await sql`DELETE FROM sessions WHERE user_id = ${user.id} AND expires_at <= NOW()`;
     const token = await createToken(user.id);
     return json(
-      { ok: true, user: { email: user.email, name: user.name }, ...(isNativeClient(req) ? { sessionToken: token } : {}) },
-      200, { "Set-Cookie": sessionCookie(token) });
+      { ok: true, user: { email: user.email, name: user.name }, ...((isNativeClient(req) || isExtensionClient(req)) ? { sessionToken: token } : {}) },
+      // Extension clients keep the token in extension-private storage;
+      // do not also set a website cookie for them.
+      200, isExtensionClient(req) ? {} : { "Set-Cookie": sessionCookie(token) });
   } catch (e) { return err(e); }
 }

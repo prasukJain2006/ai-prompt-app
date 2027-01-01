@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-// CORS for the native (Capacitor) app, whose bundled UI calls /api/*
+// CORS for the native (Capacitor) app and the Chrome extension, whose UIs call /api/*
 // cross-origin from https://localhost (Android) / capacitor://localhost.
 // Only those exact origins get CORS headers, and never with credentials:
 // native calls authenticate with a bearer token, web calls keep using the
@@ -9,6 +9,10 @@ import { NextResponse } from "next/server";
 // (middleware runs on the edge runtime and cannot import that module, which
 // pulls in Node crypto + the DB driver).
 const NATIVE_ORIGINS = new Set(["https://localhost", "capacitor://localhost"]);
+// Chrome extension popup origin: chrome-extension://<32-char a-p id>.
+// CORS only, never credentials; bearer token auth in route handlers.
+// Keep in sync with EXTENSION_ORIGIN_RE in lib/security.js.
+const EXTENSION_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
 
 function corsHeaders(origin) {
   return {
@@ -23,12 +27,13 @@ function corsHeaders(origin) {
 export function middleware(req) {
   const origin = req.headers.get("origin");
   const isNative = Boolean(origin) && NATIVE_ORIGINS.has(origin);
+  const isExtension = Boolean(origin) && EXTENSION_ORIGIN_RE.test(origin);
   if (req.method === "OPTIONS") {
-    if (!isNative) return new NextResponse(null, { status: 403 });
+    if (!isNative && !isExtension) return new NextResponse(null, { status: 403 });
     return new NextResponse(null, { status: 204, headers: corsHeaders(origin) });
   }
   const res = NextResponse.next();
-  if (isNative) {
+  if (isNative || isExtension) {
     for (const [k, v] of Object.entries(corsHeaders(origin))) res.headers.set(k, v);
   }
   return res;

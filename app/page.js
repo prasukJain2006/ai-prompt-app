@@ -68,6 +68,8 @@ export default function Home() {
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteCode, setDeleteCode] = useState("");
+  const [wantExtension, setWantExtension] = useState(false);
+  const [extCode, setExtCode] = useState("");
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -92,6 +94,20 @@ export default function Home() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
+
+  useEffect(() => {
+    // Chrome extension Google-login flow lands here: /?extension=1
+    setWantExtension(new URLSearchParams(window.location.search).get("extension") === "1");
+  }, []);
+
+  async function makeExtensionCode() {
+    setError(""); setBusy(true);
+    try {
+      const d = await api("/api/auth/extension-pair", { action: "create" });
+      setExtCode(d.code);
+    } catch (e) { setError(e.message); }
+    setBusy(false);
+  }
 
   useEffect(() => {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUser(d.user)).catch(() => {}).finally(() => setLoading(false));
@@ -264,6 +280,20 @@ export default function Home() {
 
       {error && <div className="error">{error}</div>}
       {notice && <div className="success">{notice}</div>}
+      {wantExtension && (
+        <div className="success" role="status">
+          {user ? (
+            extCode ? (
+              <>Extension code: <b>{extCode}</b> — ye code extension me daalo. 10 minute me expire ho jayega, ek hi baar chalega.</>
+            ) : (
+              <>Chrome extension ke liye code banao, phir wo code extension me daal do.{" "}
+              <button className="quiet" onClick={makeExtensionCode} disabled={busy}>Extension code banao</button></>
+            )
+          ) : (
+            <>Chrome extension ke liye pehle yahan login karo (Google se bhi chalega), phir extension code milega.</>
+          )}
+        </div>
+      )}
 
       {!user && !loading && (
         <main>
