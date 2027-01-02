@@ -24,6 +24,15 @@ function fmtDate(d) {
   return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+// ChatGPT me prompt bhara hua kholo. Bahut lamba prompt URL me nahi jata,
+// tab sirf ChatGPT khulta hai aur prompt clipboard par hota hai (paste kar do).
+function openInChatGPT(prompt) {
+  navigator.clipboard.writeText(prompt).catch(() => {});
+  const q = encodeURIComponent(prompt);
+  const url = q.length < 6000 ? `https://chatgpt.com/?q=${q}` : "https://chatgpt.com/";
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 async function api(path, body, method = "POST") {
   const res = await fetch(path, {
     method,
@@ -464,11 +473,13 @@ export default function Home() {
                   <pre className="prompt">{result.prompt}</pre>
                   {result.notes && <p className="notes"><b>Ye prompt kyun kaam karega:</b> {result.notes}</p>}
                   <div className="actions">
+                    <button className="accent" onClick={() => { openInChatGPT(result.prompt); setCopied(true); }}>ChatGPT me kholo →</button>
                     <button onClick={() => { navigator.clipboard.writeText(result.prompt); setCopied(true); }}>
                       {copied ? "Copy ho gaya" : "Copy karo"}
                     </button>
                     <button className="secondary" disabled={busy} onClick={() => generate(result)}>Naya variation</button>
                   </div>
+                  <p className="muted">ChatGPT me prompt bhara hua milega, bas send dabana hai. Prompt copy bhi ho jata hai, kahin aur paste karna ho to.</p>
                 </div>
               )}
             </div>
@@ -497,6 +508,7 @@ export default function Home() {
                     </div>
                     <pre className="prompt">{p.prompt}</pre>
                     <div className="actions">
+                      <button className="accent" onClick={() => openInChatGPT(p.prompt)}>ChatGPT me kholo →</button>
                       <button className="secondary" onClick={() => navigator.clipboard.writeText(p.prompt)}>Copy</button>
                       <button className="secondary" onClick={async () => { await api("/api/prompts", { id: p.id, favourite: !p.favourite }, "PATCH"); loadHistory(); }}>
                         {p.favourite ? "Favourite hatao" : "Favourite karo"}
